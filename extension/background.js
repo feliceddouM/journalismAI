@@ -54,12 +54,15 @@ function getAnalyticsUrl(postUrl) {
 async function startSync(profileUrl) {
   if (syncState.running) return;
 
+  console.log('[LI-sync] startSync called, profileUrl=', profileUrl);
   broadcast({ running: true, total: 0, done: 0, errors: [], log: ['Starting sync…'] });
 
   try {
     // Step 1: Open the activity feed page
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    console.log('[LI-sync] active tab:', tab?.id, tab?.url);
     const activityUrl = `${profileUrl.replace(/\/$/, '')}/recent-activity/all/`;
+    console.log('[LI-sync] navigating to activity page:', activityUrl);
 
     await chrome.tabs.update(tab.id, { url: activityUrl });
     await waitForTabLoad(tab.id);
@@ -67,16 +70,21 @@ async function startSync(profileUrl) {
 
     // Step 2: Collect post URLs
     broadcast({ log: [...syncState.log, 'Collecting post URLs…'] });
+    console.log('[LI-sync] sending COLLECT_POSTS');
     let collectResult;
     try {
       collectResult = await chrome.tabs.sendMessage(tab.id, { action: 'COLLECT_POSTS' });
-    } catch (_) {
+    } catch (e) {
+      console.warn('[LI-sync] COLLECT_POSTS failed first try:', e.message, '— retrying');
       await sleep(3000);
       collectResult = await chrome.tabs.sendMessage(tab.id, { action: 'COLLECT_POSTS' });
     }
 
+    console.log('[LI-sync] COLLECT_POSTS result:', collectResult);
     if (collectResult.error) throw new Error(collectResult.error);
     const postUrls = collectResult.urls || [];
+    console.log('[LI-sync] collected URLs:', postUrls);
+
     if (postUrls.length === 0) {
       broadcast({
         running: false,
@@ -93,6 +101,7 @@ async function startSync(profileUrl) {
 
       const postUrl = postUrls[i];
       const analyticsUrl = getAnalyticsUrl(postUrl);
+      console.log(`[LI-sync] post ${i + 1}: ${postUrl} → ${analyticsUrl}`);
 
       if (!analyticsUrl) {
         syncState.errors.push(`Post ${i + 1}: could not derive analytics URL from ${postUrl}`);
@@ -107,10 +116,12 @@ async function startSync(profileUrl) {
         await waitForTabLoad(tab.id);
         await sleep(SCRAPE_DELAY_MS);
 
+        console.log(`[LI-sync] sending SCRAPE_ANALYTICS_PAGE for post ${i + 1}`);
         const result = await chrome.tabs.sendMessage(tab.id, {
           action: 'SCRAPE_ANALYTICS_PAGE',
-          postUrl,          // original post URL to store in the DB
+          postUrl,
         });
+        console.log(`[LI-sync] scrape result post ${i + 1}:`, result);
 
         if (result.error) {
           syncState.errors.push(`Post ${i + 1}: ${result.error}`);
@@ -119,6 +130,7 @@ async function startSync(profileUrl) {
           broadcast({ done: syncState.done + 1, log: [...syncState.log, `  ✓ ${result.status}`] });
         }
       } catch (e) {
+        console.error(`[LI-sync] error on post ${i + 1}:`, e);
         syncState.errors.push(`Post ${i + 1}: ${e.message}`);
         broadcast({ errors: syncState.errors, log: [...syncState.log, `  ⚠ ${e.message}`] });
       }
@@ -132,6 +144,7 @@ async function startSync(profileUrl) {
     });
 
   } catch (e) {
+    console.error('[LI-sync] fatal error:', e);
     broadcast({ running: false, log: [...syncState.log, `Error: ${e.message}`] });
   }
 }
