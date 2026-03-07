@@ -56,8 +56,13 @@ class PostResponse(PostBase):
 
 class UploadResult(BaseModel):
     inserted: int
-    skipped: int
+    updated: int  # re-synced posts with fresh metrics
     errors: list[str]
+
+
+class UpsertResult(BaseModel):
+    status: str   # 'inserted' | 'updated' | 'error'
+    error: Optional[str] = None
 
 
 class StatsSummary(BaseModel):

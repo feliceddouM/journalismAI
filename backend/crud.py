@@ -64,21 +64,47 @@ def delete_post(db: Session, post_id: int) -> bool:
     return True
 
 
-def bulk_insert_posts(db: Session, posts_data: list[dict]) -> tuple[int, int, list[str]]:
-    inserted = 0
-    skipped = 0
-    errors = []
-    for data in posts_data:
-        try:
-            existing = db.query(Post).filter(Post.post_url == data.get("post_url")).first()
-            if existing:
-                skipped += 1
-                continue
-            post = Post(**data, source="csv")
+METRIC_FIELDS = [
+    "impressions", "members_reached", "profile_viewers", "follows",
+    "reactions", "comments", "reposts", "saves", "sends",
+    "top_job_title", "top_location", "top_industry",
+    "title_excerpt", "publish_time", "published_at",
+]
+
+
+def upsert_post(db: Session, data: dict, source: str = "csv") -> tuple[str, Optional[str]]:
+    """Insert or update a post by post_url. Returns ('inserted'|'updated', error)."""
+    try:
+        post_url = data.get("post_url")
+        existing = db.query(Post).filter(Post.post_url == post_url).first() if post_url else None
+        if existing:
+            for field in METRIC_FIELDS:
+                if field in data and data[field] is not None:
+                    setattr(existing, field, data[field])
+            existing.source = source
+            db.commit()
+            return "updated", None
+        else:
+            post = Post(**data, source=source)
             db.add(post)
             db.commit()
+            return "inserted", None
+    except Exception as e:
+        db.rollback()
+        return "error", str(e)
+
+
+def bulk_insert_posts(db: Session, posts_data: list[dict], source: str = "csv") -> tuple[int, int, list[str]]:
+    inserted = 0
+    updated = 0
+    errors = []
+    for data in posts_data:
+        status, err = upsert_post(db, data, source)
+        if status == "inserted":
             inserted += 1
-        except Exception as e:
-            db.rollback()
-            errors.append(str(e))
-    return inserted, skipped, errors
+        elif status == "updated":
+            updated += 1
+        else:
+            errors.append(err)
+    # Return updated count as "skipped" field for backwards compat with UploadResult schema
+    return inserted, updated, errors

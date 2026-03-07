@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn Stats Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      width: 320px;
+      background: #f3f2ef;
+      color: #191919;
+      font-size: 13px;
+    }
+
+    header {
+      background: #0a66c2;
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 { font-size: 14px; font-weight: 700; }
+    header .sub { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+    .body { padding: 14px 16px; }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+    input {
+      width: 100%; padding: 7px 10px;
+      border: 1px solid #ddd; border-radius: 6px;
+      font-size: 13px; font-family: inherit; outline: none;
+    }
+    input:focus { border-color: #0a66c2; }
+
+    .btn {
+      width: 100%; padding: 9px;
+      border: none; border-radius: 20px;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-primary { background: #0a66c2; color: white; }
+    .btn-primary:hover { background: #084f99; }
+    .btn-primary:disabled { background: #aaa; cursor: not-allowed; }
+    .btn-stop { background: transparent; color: #c0392b; border: 1px solid #c0392b; margin-top: 8px; }
+    .btn-stop:hover { background: #fdecea; }
+
+    .progress {
+      margin-top: 12px;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .progress-bar-wrap { background: #e8f0fe; border-radius: 4px; height: 6px; margin: 8px 0; overflow: hidden; }
+    .progress-bar { background: #0a66c2; height: 6px; border-radius: 4px; transition: width 0.3s; }
+    .progress-label { font-size: 12px; color: #444; }
+    .progress-count { font-size: 11px; color: #888; margin-top: 2px; }
+
+    .log {
+      margin-top: 10px;
+      max-height: 120px;
+      overflow-y: auto;
+      background: #1a1a1a;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .log-line { font-family: monospace; font-size: 10px; color: #ccc; line-height: 1.6; }
+    .log-line.ok { color: #4caf50; }
+    .log-line.warn { color: #ff9800; }
+    .log-line.err { color: #f44336; }
+
+    .done-banner {
+      background: #e6f4ea; color: #1a7f37;
+      border-radius: 6px; padding: 8px 12px;
+      font-weight: 600; margin-top: 10px; font-size: 12px;
+    }
+    .error-banner {
+      background: #fdecea; color: #c0392b;
+      border-radius: 6px; padding: 8px 12px;
+      margin-top: 8px; font-size: 12px;
+    }
+
+    .backend-status { font-size: 11px; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot.ok { background: #4caf50; }
+    .dot.err { background: #f44336; }
+
+    a { color: #0a66c2; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🔗 LinkedIn Stats Tracker</h1>
+      <div class="sub">Sync all post analytics automatically</div>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="backend-status" id="backendStatus">
+      <div class="dot err" id="statusDot"></div>
+      <span id="statusText">Checking backend…</span>
+    </div>
+
+    <div class="field">
+      <label>Your LinkedIn Profile URL</label>
+      <input type="url" id="profileUrl" placeholder="https://www.linkedin.com/in/your-name/" />
+    </div>
+
+    <button class="btn btn-primary" id="syncBtn" disabled>
+      Sync All Posts
+    </button>
+    <button class="btn btn-stop" id="stopBtn" style="display:none">
+      Stop
+    </button>
+
+    <div class="progress" id="progressBox" style="display:none">
+      <div class="progress-label" id="progressLabel">Collecting posts…</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="progress-count" id="progressCount"></div>
+      <div class="log" id="logBox"></div>
+    </div>
+
+    <div id="doneBanner" style="display:none" class="done-banner"></div>
+    <div id="errorBanner" style="display:none" class="error-banner"></div>
+
+    <p style="margin-top:12px; font-size:11px; color:#888; line-height:1.5;">
+      Opens your activity page, scrolls through all posts, visits each one, and reads the analytics automatically.
+      <br><br>
+      Keep the browser window visible while syncing.
+      <a href="http://localhost:5173" target="_blank">Open dashboard ↗</a>
+    </p>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

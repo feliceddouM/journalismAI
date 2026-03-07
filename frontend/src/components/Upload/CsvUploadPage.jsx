@@ -40,7 +40,7 @@ export default function CsvUploadPage() {
       <div className="card" style={{ marginBottom: 24 }}>
         <p style={{ marginBottom: 16, color: 'var(--muted)', lineHeight: 1.6 }}>
           For each LinkedIn post, go to its analytics page and click <strong>Export</strong> to download the CSV.
-          Select all the downloaded CSV files here and upload them in one batch — duplicates are skipped automatically.
+          Select all the downloaded CSV files here and upload them in one batch — re-uploading a post will update its metrics automatically.
         </p>
 
         <div
@@ -69,7 +69,7 @@ export default function CsvUploadPage() {
           <div className={`upload-result ${resultType}`}>
             <strong>
               {result.inserted} post{result.inserted !== 1 ? 's' : ''} imported
-              {result.skipped > 0 ? `, ${result.skipped} skipped (already exists)` : ''}
+              {result.updated > 0 ? `, ${result.updated} updated` : ''}
             </strong>
             {result.errors.length > 0 && (
               <ul style={{ marginTop: 8, paddingLeft: 20 }}>
