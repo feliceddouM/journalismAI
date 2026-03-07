@@ -34,25 +34,35 @@ function parseNum(str) {
 async function collectPostUrls() {
   // Scroll to load more posts (LinkedIn lazy-loads)
   let lastHeight = 0;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 20; i++) {
     window.scrollTo(0, document.body.scrollHeight);
-    await sleep(1500);
+    await sleep(1800);
     if (document.body.scrollHeight === lastHeight) break;
     lastHeight = document.body.scrollHeight;
   }
   window.scrollTo(0, 0);
 
-  // Find all post links — LinkedIn uses urn:li:share or urn:li:ugcPost URLs
-  const anchors = Array.from(document.querySelectorAll('a[href*="feed/update/urn:li"]'));
   const urls = new Set();
-  for (const a of anchors) {
+
+  // LinkedIn post URLs appear in several formats depending on page/post type:
+  // 1. /posts/username_slug-activity-XXXXXXXXXXXXXXX-XXXX/   ← most common on activity page
+  // 2. /feed/update/urn:li:activity:XXXXXXXXXXXXXXX/
+  // 3. /feed/update/urn:li:share:XXXXXXXXXXXXXXX/
+  // 4. /feed/update/urn:li:ugcPost:XXXXXXXXXXXXXXX/
+  const isPostUrl = href =>
+    /linkedin\.com\/posts\/.+-activity-\d/.test(href) ||
+    /linkedin\.com\/feed\/update\/urn:li:(activity|share|ugcPost):\d/.test(href);
+
+  for (const a of document.querySelectorAll('a[href]')) {
+    const href = a.href;
+    if (!isPostUrl(href)) continue;
     try {
-      const url = new URL(a.href);
-      // Normalise: strip query params, keep the urn path
+      const url = new URL(href);
       const clean = `${url.origin}${url.pathname.replace(/\/$/, '')}/`;
-      if (clean.includes('feed/update/urn:li')) urls.add(clean);
+      urls.add(clean);
     } catch (_) {}
   }
+
   return Array.from(urls);
 }
 

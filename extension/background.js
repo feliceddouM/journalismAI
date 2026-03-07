@@ -38,17 +38,29 @@ async function startSync(profileUrl) {
     if (activityUrl) {
       await chrome.tabs.update(tab.id, { url: activityUrl });
       await waitForTabLoad(tab.id);
-      await sleep(2000); // let LinkedIn JS render
+      await sleep(3500); // LinkedIn SPA needs extra time to render the feed
     }
 
     // Step 2: Collect post URLs from the activity feed
     broadcast({ log: [...syncState.log, 'Collecting post URLs…'] });
-    const collectResult = await chrome.tabs.sendMessage(tab.id, { action: 'COLLECT_POSTS' });
+    let collectResult;
+    try {
+      collectResult = await chrome.tabs.sendMessage(tab.id, { action: 'COLLECT_POSTS' });
+    } catch (e) {
+      // Content script not yet ready — wait and retry once
+      await sleep(3000);
+      collectResult = await chrome.tabs.sendMessage(tab.id, { action: 'COLLECT_POSTS' });
+    }
 
     if (collectResult.error) throw new Error(collectResult.error);
     const urls = collectResult.urls || [];
     if (urls.length === 0) {
-      broadcast({ running: false, log: [...syncState.log, 'No posts found on this page.'] });
+      broadcast({
+        running: false,
+        log: [...syncState.log,
+          'No posts found. Make sure you are logged in to LinkedIn and the activity page loaded fully.',
+        ],
+      });
       return;
     }
 
